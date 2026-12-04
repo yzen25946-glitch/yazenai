@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Chat model calls go to Google's Gemini API with the user's own `GEMINI_API_KEY`, only from `src/routes/api/chat.ts` via `src/lib/gemini.server.ts`. Why: the user asked for their own Gemini key and it must never reach browser code.
+- The Gemini model name is `DEFAULT_GEMINI_MODEL` in `src/lib/gemini.server.ts`, overridable with the `GEMINI_MODEL` env var. Why: one place to switch models.
+- `vite.config.ts` copies `GEMINI_*` from `.env` into `process.env` for local runs; `.env` stays git-ignored and `.env.example` holds placeholders only.
+- Conversations are threads at `/c/$threadId`, stored in localStorage through `src/lib/threads.ts` (no database, no accounts). Why: the user chose browser-only history.
+- Chat UI is composed from AI Elements in `src/components/ai-elements/` with `useChat` from `@ai-sdk/react`; the server replies in the AI SDK UI message stream format.
+- The app is Arabic and right-to-left (`<html lang="ar" dir="rtl">`): use logical utilities (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of left/right ones.

@@ -1,29 +1,93 @@
-# Welcome to your Lovable project
+# Yzen AI
 
-This project was built with [Lovable](https://lovable.dev).
+مساعد ذكاء اصطناعي بواجهة عربية (من اليمين إلى اليسار) مستوحاة من ChatGPT، بخلفية الساكورا الياباني، ويعمل فعليًا عبر Google Gemini API.
 
-## Build with Lovable
+## المزايا
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+- محادثة مع Gemini مع عرض الرد تدريجيًا أثناء توليده.
+- سجل للمحادثات محفوظ في المتصفح، مع بدء محادثة جديدة وحذف المحادثات.
+- شريط إدخال أبيض دائري فيه زر الإضافة (إرفاق صور)، الميكروفون (إملاء صوتي بالعربية) والإرسال.
+- واجهة متجاوبة للكمبيوتر والهاتف.
+- مفتاح Gemini يبقى على الخادم فقط ولا يصل إلى المتصفح.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+## المتطلبات
 
-## Development
+- [Bun](https://bun.sh) الإصدار 1.1 أو أحدث (أو Node.js 20+ مع npm).
+- مفتاح Gemini API مجاني من <https://aistudio.google.com/apikey>.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## التثبيت والتشغيل
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+1. نزّل المشروع وادخل إلى مجلده:
+
+   ```bash
+   git clone <رابط-المستودع>
+   cd <اسم-المجلد>
+   ```
+
+2. ثبّت الحزم:
+
+   ```bash
+   bun install
+   ```
+
+3. أنشئ ملف المفاتيح من المثال:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+4. افتح `.env` وضع مفتاحك:
+
+   ```env
+   GEMINI_API_KEY=مفتاحك_الحقيقي
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+   ملف `.env` مستثنى في `.gitignore` فلا يُرفع إلى GitHub. لا تضع المفتاح في أي ملف آخر.
+
+5. شغّل المشروع:
+
+   ```bash
+   bun run dev
+   ```
+
+6. افتح العنوان الذي يظهر في الطرفية (غالبًا <http://localhost:8080>).
+
+### أوامر أخرى
+
+| الأمر | الوظيفة |
+| --- | --- |
+| `bun run build` | بناء نسخة الإنتاج |
+| `bun run test` | تشغيل الاختبارات |
+| `bun run lint` | فحص الكود |
+
+## تغيير النموذج
+
+غيّر قيمة `GEMINI_MODEL` في `.env` (مثل `gemini-3.5-flash`). إن لم تُضبط يُستخدم `gemini-3.5-flash-lite`.
+ملاحظة: Google لا تتيح `gemini-2.5-flash` للمفاتيح الجديدة.
+
+## كيف يعمل الأمان
+
+```text
+المتصفح  ──(الرسائل)──▶  /api/chat على الخادم  ──(المفتاح + الرسائل)──▶  Gemini API
+المتصفح  ◀──(الرد تدريجيًا)──  الخادم  ◀──(بث الرد)──  Gemini API
 ```
 
-## Built with
+- `src/routes/api/chat.ts`: نقطة الخادم التي تستقبل الرسائل وتتحقق منها.
+- `src/lib/gemini.server.ts`: بناء طلب Gemini وقراءة الرد المتدفق.
+- المفتاح يُقرأ من `process.env.GEMINI_API_KEY` داخل الخادم فقط.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+## أهم الملفات
+
+| المسار | الوظيفة |
+| --- | --- |
+| `src/routes/c.$threadId.tsx` | صفحة المحادثة (لكل محادثة عنوان خاص) |
+| `src/routes/index.tsx` | يفتح محادثة جديدة |
+| `src/components/chat/` | الواجهة: الهيكل، السجل، نافذة المحادثة، شريط الإدخال |
+| `src/lib/threads.ts` | حفظ السجل في المتصفح |
+| `src/styles.css` | الألوان والخطوط |
+| `.env.example` | مثال لملف المفاتيح دون أي مفتاح حقيقي |
+
+## التقنيات (كلها مجانية ومفتوحة المصدر)
+
+TanStack Start، React، Tailwind CSS، shadcn/ui، AI Elements، وحزمة `ai`.

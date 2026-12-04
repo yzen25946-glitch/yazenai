@@ -8,6 +8,13 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv } from "vite";
+
+// Local runs: copy GEMINI_* values from .env into the server's environment.
+// Hosted runs already receive them from the project's secrets, which win.
+for (const [name, value] of Object.entries(loadEnv("development", process.cwd(), "GEMINI_"))) {
+  process.env[name] ??= value;
+}
 
 export default defineConfig({
   tanstackStart: {
