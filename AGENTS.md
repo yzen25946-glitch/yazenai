@@ -34,6 +34,7 @@ use the editor.
 - Chat model calls go to Google's Gemini API with the user's own `GEMINI_API_KEY`, only from `src/routes/api/chat.ts` via `src/lib/gemini.server.ts`. Why: the user asked for their own Gemini key and it must never reach browser code.
 - The Gemini model name is `DEFAULT_GEMINI_MODEL` in `src/lib/gemini.server.ts`, overridable with the `GEMINI_MODEL` env var. Why: one place to switch models.
 - `vite.config.ts` copies `GEMINI_*` from `.env` into `process.env` for local runs; `.env` stays git-ignored and `.env.example` holds placeholders only.
-- Conversations are threads at `/c/$threadId`, stored in localStorage through `src/lib/threads.ts` (no database, no accounts). Why: the user chose browser-only history.
+- Conversations are threads at `/c/$threadId`, all read and written through `src/lib/threads.ts`: localStorage for guests, Firestore `users/{uid}/threads/{id}` (messages as one JSON string, no inline images) when signed in. Why: sign-in is optional and components must not care where history lives.
+- Sign-in is Firebase Auth (the user's own Firebase project, config in `src/lib/firebase.ts`), state through `src/lib/auth.ts`. Load Firebase only via `loadFirebase()` (dynamic import, browser only). Why: the user asked for Firebase, and it must stay out of server rendering.
 - Chat UI is composed from AI Elements in `src/components/ai-elements/` with `useChat` from `@ai-sdk/react`; the server replies in the AI SDK UI message stream format.
 - The app is Arabic and right-to-left (`<html lang="ar" dir="rtl">`): use logical utilities (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of left/right ones.

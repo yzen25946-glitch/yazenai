@@ -50,7 +50,7 @@ export function ChatWindow({ threadId }: { threadId: string }) {
   useEffect(() => {
     if (!changed.current || messages.length === 0 || status === "streaming") return;
     if (!saveThread(threadId, messages)) {
-      toast.error("امتلأت مساحة التخزين في المتصفح. احذف بعض المحادثات القديمة.");
+      toast.error("تعذّر حفظ المحادثة: المساحة ممتلئة أو المحادثة طويلة جدًا. احذف بعض المحادثات القديمة.");
     }
   }, [messages, status, threadId]);
 

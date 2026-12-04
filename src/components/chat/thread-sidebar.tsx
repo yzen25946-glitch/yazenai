@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { MessageSquareIcon, SquarePenIcon, Trash2Icon } from "lucide-react";
 
 import logo from "@/assets/yzen-logo.png";
+import { AccountPanel } from "@/components/chat/account-panel";
 import { deleteThread, useThreads } from "@/lib/threads";
 import { cn } from "@/lib/utils";
 
@@ -90,9 +91,7 @@ export function ThreadSidebar({ activeThreadId, onNavigate }: ThreadSidebarProps
         )}
       </nav>
 
-      <p className="px-2 text-xs leading-relaxed text-muted-foreground">
-        السجل محفوظ في هذا المتصفح فقط.
-      </p>
+      <AccountPanel />
     </div>
   );
 }
