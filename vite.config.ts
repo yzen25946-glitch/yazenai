@@ -9,6 +9,7 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 // Local runs: copy GEMINI_* values from .env into the server's environment.
 // Hosted runs already receive them from the project's secrets, which win.
@@ -22,4 +23,43 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  plugins: [
+    // Offline support. Registration happens only in src/lib/pwa.ts, never in dev or previews.
+    VitePWA({
+      registerType: "autoUpdate",
+      injectRegister: null,
+      manifest: false, // hand-written: public/manifest.webmanifest
+      filename: "sw.js",
+      outDir: "dist/client",
+      devOptions: { enabled: false },
+      workbox: {
+        // Scripts are not precached (hundreds of optional chunks, ~15 MB): src/lib/pwa.ts
+        // stores the ones the app actually loaded in the "yzen-assets" cache below.
+        globPatterns: ["**/*.{css,png,jpg,svg,woff2,webmanifest}"],
+        navigateFallback: null,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        runtimeCaching: [
+          {
+            // Pages: fresh from the network, last seen copy when offline.
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+            handler: "NetworkFirst",
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+            handler: "CacheFirst",
+            options: { cacheName: "yzen-assets", expiration: { maxEntries: 200 } },
+          },
+          {
+            urlPattern: ({ url }) =>
+              url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com",
+            handler: "StaleWhileRevalidate",
+            options: { cacheName: "yzen-fonts", expiration: { maxEntries: 30 } },
+          },
+        ],
+      },
+    }),
+  ],
 });

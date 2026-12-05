@@ -3,6 +3,7 @@ import { MessageSquareIcon, SquarePenIcon, Trash2Icon } from "lucide-react";
 
 import logo from "@/assets/yzen-logo.png";
 import { AccountPanel } from "@/components/chat/account-panel";
+import { InstallButton } from "@/components/chat/install-button";
 import { deleteThread, useThreads } from "@/lib/threads";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,7 @@ export function ThreadSidebar({ activeThreadId, onNavigate }: ThreadSidebarProps
         )}
       </nav>
 
+      <InstallButton />
       <AccountPanel />
     </div>
   );
