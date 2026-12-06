@@ -21,6 +21,7 @@ import {
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Composer } from "@/components/chat/composer";
+import { getPreferences } from "@/lib/preferences";
 import { getThread, saveThread } from "@/lib/threads";
 
 const SUGGESTIONS = [
@@ -32,6 +33,12 @@ const SUGGESTIONS = [
 
 const messageText = (message: UIMessage) =>
   message.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
+
+/** The chosen model and custom instructions, read at send time so changes apply at once. */
+const requestOptions = () => {
+  const { model, instructions } = getPreferences();
+  return { body: { model, instructions } };
+};
 
 const ARABIC = /[\u0600-\u06FF]/;
 
@@ -57,13 +64,13 @@ export function ChatWindow({ threadId }: { threadId: string }) {
   const handleSend = (message: PromptInputMessage) => {
     changed.current = true;
     clearError();
-    void sendMessage({ text: message.text, files: message.files });
+    void sendMessage({ text: message.text, files: message.files }, requestOptions());
   };
 
   const handleRetry = () => {
     changed.current = true;
     clearError();
-    void regenerate();
+    void regenerate(requestOptions());
   };
 
   const copy = async (text: string) => {

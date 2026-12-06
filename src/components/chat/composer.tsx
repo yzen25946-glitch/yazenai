@@ -20,12 +20,18 @@ import {
   PromptInputHeader,
   type PromptInputMessage,
   PromptInputProvider,
+  PromptInputSelect,
+  PromptInputSelectContent,
+  PromptInputSelectTrigger,
+  PromptInputSelectValue,
   PromptInputSubmit,
   PromptInputTextarea,
   PromptInputTools,
   usePromptInputAttachments,
   usePromptInputController,
 } from "@/components/ai-elements/prompt-input";
+import { ModelOptions } from "@/components/chat/model-options";
+import { savePreferences, usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 
 const MAX_IMAGES = 4;
@@ -84,6 +90,7 @@ function AttachmentStrip() {
 
 function ComposerInner({ status, onSend, onStop, focusKey }: ComposerProps) {
   const controller = usePromptInputController();
+  const preferences = usePreferences();
   const containerRef = useRef<HTMLDivElement>(null);
   const recognizerRef = useRef<SpeechRecognizer | null>(null);
   const [listening, setListening] = useState(false);
@@ -185,6 +192,21 @@ function ComposerInner({ status, onSend, onStop, focusKey }: ComposerProps) {
                 <PromptInputActionAddAttachments label="إرفاق صور" />
               </PromptInputActionMenuContent>
             </PromptInputActionMenu>
+            <PromptInputSelect
+              dir="rtl"
+              value={preferences.model}
+              onValueChange={(model) => savePreferences({ model })}
+            >
+              <PromptInputSelectTrigger
+                aria-label="اختيار النموذج"
+                className="h-9 max-w-44 rounded-full px-3 text-sm text-foreground hover:bg-accent sm:max-w-none"
+              >
+                <PromptInputSelectValue />
+              </PromptInputSelectTrigger>
+              <PromptInputSelectContent>
+                <ModelOptions />
+              </PromptInputSelectContent>
+            </PromptInputSelect>
           </PromptInputTools>
           <PromptInputTools>
             <PromptInputButton

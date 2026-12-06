@@ -9,6 +9,13 @@ const SYSTEM_PROMPT = [
   "كن دقيقًا وموجزًا، وإن لم تكن متأكدًا من معلومة فقل ذلك بصراحة.",
 ].join(" ");
 
+/** The assistant's base prompt plus the visitor's own standing instructions, if any. */
+export function buildSystemPrompt(instructions?: string | undefined): string {
+  const custom = instructions?.trim();
+  if (!custom) return SYSTEM_PROMPT;
+  return `${SYSTEM_PROMPT}\n\nتعليمات وتفضيلات المستخدم الدائمة، التزم بها في كل ردودك:\n${custom}`;
+}
+
 export type IncomingPart = {
   type: string;
   text?: string | undefined;
@@ -61,13 +68,14 @@ export function requestGeminiStream(options: {
   apiKey: string;
   model: string;
   messages: IncomingMessage[];
+  instructions?: string | undefined;
 }): Promise<Response> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${options.model}:streamGenerateContent?alt=sse`;
   return fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": options.apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(options.instructions) }] },
       contents: toGeminiContents(options.messages),
     }),
   });
@@ -77,8 +85,8 @@ type GeminiChunk = {
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
 };
 
-/** Yields the text pieces of a Gemini server-sent-event stream as they arrive. */
-export async function* readGeminiText(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+/** Yields the `data:` payloads of a server-sent-event stream as they arrive. */
+export async function* readSseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -93,22 +101,28 @@ export async function* readGeminiText(body: ReadableStream<Uint8Array>): AsyncGe
       newline = buffer.indexOf("\n");
       if (!line.startsWith("data:")) continue;
       const payload = line.slice(5).trim();
-      if (!payload || payload === "[DONE]") continue;
-      let chunk: GeminiChunk;
-      try {
-        chunk = JSON.parse(payload) as GeminiChunk;
-      } catch {
-        continue;
-      }
-      for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
-        if (part.text && !part.thought) yield part.text;
-      }
+      if (payload && payload !== "[DONE]") yield payload;
+    }
+  }
+}
+
+/** Yields the text pieces of a Gemini server-sent-event stream as they arrive. */
+export async function* readGeminiText(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  for await (const payload of readSseData(body)) {
+    let chunk: GeminiChunk;
+    try {
+      chunk = JSON.parse(payload) as GeminiChunk;
+    } catch {
+      continue;
+    }
+    for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
+      if (part.text && !part.thought) yield part.text;
     }
   }
 }
 
 /** Arabic explanation of a failed Gemini call, safe to show to the visitor. */
-export function geminiErrorMessage(status: number): string {
+export function geminiErrorMessage(status: number, _detail = ""): string {
   if (status === 429) return "تم بلوغ حدّ الاستخدام المسموح لمفتاح Gemini. حاول بعد قليل.";
   if (status === 400 || status === 401 || status === 403) {
     return "رفض Gemini الطلب. تحقّق من صلاحية مفتاح GEMINI_API_KEY.";
