@@ -1,5 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { MessageSquareIcon, SquarePenIcon, Trash2Icon } from "lucide-react";
+import {
+  ImageIcon,
+  MessageSquareIcon,
+  PanelRightCloseIcon,
+  SquarePenIcon,
+  Trash2Icon,
+  VideoIcon,
+} from "lucide-react";
 
 import logo from "@/assets/yzen-logo.png";
 import { AccountPanel } from "@/components/chat/account-panel";
@@ -21,9 +28,15 @@ type ThreadSidebarProps = {
   activeThreadId?: string | undefined;
   /** Called after the visitor picks something, so a drawer can close. */
   onNavigate?: () => void;
+  /** Shown as a close button beside the name when the menu can be closed. */
+  onClose?: (() => void) | undefined;
 };
 
-export function ThreadSidebar({ activeThreadId, onNavigate }: ThreadSidebarProps) {
+const TOOL_LINK =
+  "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring";
+const TOOL_LINK_ACTIVE = { className: "bg-accent font-medium text-accent-foreground" };
+
+export function ThreadSidebar({ activeThreadId, onNavigate, onClose }: ThreadSidebarProps) {
   const threads = useThreads();
   const navigate = useNavigate();
 
@@ -37,7 +50,20 @@ export function ThreadSidebar({ activeThreadId, onNavigate }: ThreadSidebarProps
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-4">
-      <Brand className="px-1 pt-1" />
+      <div className="flex items-center justify-between gap-2 px-1 pt-1">
+        <Brand />
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق القائمة الجانبية"
+            title="إغلاق القائمة الجانبية"
+            className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <PanelRightCloseIcon className="size-5" />
+          </button>
+        )}
+      </div>
 
       <Link
         to="/"
@@ -47,6 +73,17 @@ export function ThreadSidebar({ activeThreadId, onNavigate }: ThreadSidebarProps
         <SquarePenIcon className="size-4" />
         محادثة جديدة
       </Link>
+
+      <nav aria-label="أدوات الإنشاء" className="-mx-1 flex flex-col gap-1">
+        <Link to="/images" onClick={onNavigate} className={TOOL_LINK} activeProps={TOOL_LINK_ACTIVE}>
+          <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+          إنشاء صورة
+        </Link>
+        <Link to="/videos" onClick={onNavigate} className={TOOL_LINK} activeProps={TOOL_LINK_ACTIVE}>
+          <VideoIcon className="size-4 shrink-0 text-muted-foreground" />
+          إنشاء فيديو
+        </Link>
+      </nav>
 
       <nav aria-label="سجل المحادثات" className="flex min-h-0 flex-1 flex-col">
         <h2 className="px-2 pb-2 text-xs font-medium text-muted-foreground">المحادثات السابقة</h2>

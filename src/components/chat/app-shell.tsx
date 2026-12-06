@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { MenuIcon, SquarePenIcon } from "lucide-react";
+import { MenuIcon, PanelRightOpenIcon, SquarePenIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import sakuraBackground from "@/assets/sakura-bg.jpg";
 import { Brand, ThreadSidebar } from "@/components/chat/thread-sidebar";
+import { setSidebarClosed, useSidebarClosed } from "@/lib/sidebar-state";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type AppShellProps = {
@@ -14,6 +15,7 @@ type AppShellProps = {
 /** Sakura backdrop, conversation history (side panel or drawer) and the chat area. */
 export function AppShell({ activeThreadId, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const sidebarClosed = useSidebarClosed();
 
   return (
     <div className="relative isolate flex h-dvh overflow-hidden">
@@ -27,11 +29,24 @@ export function AppShell({ activeThreadId, children }: AppShellProps) {
       />
       <div aria-hidden className="absolute inset-0 -z-10 bg-background/45" />
 
-      <aside className="hidden w-72 shrink-0 border-e border-border/70 bg-glass backdrop-blur-xl md:block">
-        <ThreadSidebar activeThreadId={activeThreadId} />
-      </aside>
+      {!sidebarClosed && (
+        <aside className="hidden w-72 shrink-0 border-e border-border/70 bg-glass backdrop-blur-xl md:block">
+          <ThreadSidebar activeThreadId={activeThreadId} onClose={() => setSidebarClosed(true)} />
+        </aside>
+      )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {sidebarClosed && (
+          <button
+            type="button"
+            onClick={() => setSidebarClosed(false)}
+            aria-label="فتح القائمة الجانبية"
+            title="فتح القائمة الجانبية"
+            className="absolute start-3 top-3 z-10 hidden size-10 place-items-center rounded-full border border-border/70 bg-glass text-foreground backdrop-blur-xl transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-ring md:grid"
+          >
+            <PanelRightOpenIcon className="size-5" />
+          </button>
+        )}
         <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border/60 bg-glass px-3 py-2 backdrop-blur-xl md:hidden">
           <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
             <SheetTrigger
