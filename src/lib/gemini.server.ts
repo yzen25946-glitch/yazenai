@@ -58,6 +58,14 @@ export function toGeminiContents(messages: IncomingMessage[]): GeminiContent[] {
   return contents;
 }
 
+/** Names the Gemini keys may be stored under, in the order they are tried. */
+export const GEMINI_KEY_NAMES = ["GEMINI_API_KEY", "Gemini", "Gemini2"] as const;
+
+/** A busy, over-quota or refused key is worth retrying with the next key. */
+export function shouldTryNextKey(status: number): boolean {
+  return status === 401 || status === 403 || status === 429 || status === 503;
+}
+
 export function resolveGeminiModel(configured: string | undefined): string {
   const model = configured?.trim();
   return model && /^[\w.-]+$/.test(model) ? model : DEFAULT_GEMINI_MODEL;
@@ -69,10 +77,12 @@ export function requestGeminiStream(options: {
   model: string;
   messages: IncomingMessage[];
   instructions?: string | undefined;
+  signal?: AbortSignal;
 }): Promise<Response> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${options.model}:streamGenerateContent?alt=sse`;
   return fetch(url, {
     method: "POST",
+    ...(options.signal ? { signal: options.signal } : {}),
     headers: { "content-type": "application/json", "x-goog-api-key": options.apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: buildSystemPrompt(options.instructions) }] },
@@ -125,7 +135,7 @@ export async function* readGeminiText(body: ReadableStream<Uint8Array>): AsyncGe
 export function geminiErrorMessage(status: number, _detail = ""): string {
   if (status === 429) return "تم بلوغ حدّ الاستخدام المسموح لمفتاح Gemini. حاول بعد قليل.";
   if (status === 400 || status === 401 || status === 403) {
-    return "رفض Gemini الطلب. تحقّق من صلاحية مفتاح GEMINI_API_KEY.";
+    return "رفض Gemini الطلب. تحقّق من صلاحية مفتاح Gemini.";
   }
   if (status === 404) return "نموذج Gemini المحدّد غير متاح لهذا المفتاح.";
   if (status === 503) return "خدمة Gemini مزدحمة حاليًا. حاول بعد لحظات.";

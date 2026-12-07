@@ -72,7 +72,7 @@ function SettingsForm({ onDone }: { onDone: () => void }) {
           </SelectContent>
         </Select>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          نماذج ChatGPT تعمل بمفتاح OpenAI الخاص بك وتُحسب على رصيدك هناك.
+          كل النماذج تعمل بمفاتيحك الخاصة لدى Google وGroq.
         </p>
       </div>
 

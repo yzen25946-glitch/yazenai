@@ -41,7 +41,7 @@
    ```env
    GEMINI_API_KEY=مفتاحك_الحقيقي
    GEMINI_MODEL=gemini-3.5-flash-lite
-   OPENAI_API_KEY=مفتاح_OpenAI_اختياري_لنماذج_ChatGPT
+   GROQ_API_KEY=مفتاح_Groq_اختياري_للنماذج_المفتوحة
    ```
 
    ملف `.env` مستثنى في `.gitignore` فلا يُرفع إلى GitHub. لا تضع المفتاح في أي ملف آخر.

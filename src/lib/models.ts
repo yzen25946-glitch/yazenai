@@ -1,6 +1,6 @@
 // Models the visitor can pick. Client-safe: no keys, only names.
 
-export type ChatProvider = "google" | "openai";
+export type ChatProvider = "google" | "groq";
 
 export type ChatModel = {
   id: string;
@@ -10,15 +10,21 @@ export type ChatModel = {
 
 export const PROVIDER_LABELS: Record<ChatProvider, string> = {
   google: "Google Gemini",
-  openai: "OpenAI ChatGPT",
+  groq: "نماذج مفتوحة عبر Groq",
 };
 
+// Only models that answered a real request with the owner's keys are listed.
 export const CHAT_MODELS: readonly ChatModel[] = [
-  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", provider: "google" },
+  { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen", provider: "google" },
+  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash", provider: "google" },
   { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash", provider: "google" },
-  { id: "gpt-5.5", label: "GPT-5.5", provider: "openai" },
-  { id: "gpt-5.4-mini", label: "GPT-5.4 mini", provider: "openai" },
-  { id: "gpt-4o-mini", label: "GPT-4o mini", provider: "openai" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", provider: "google" },
+  { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite", provider: "google" },
+  { id: "gemini-3-flash-preview", label: "Gemini 3 Flash", provider: "google" },
+  { id: "openai/gpt-oss-120b", label: "GPT-OSS 120B", provider: "groq" },
+  { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B", provider: "groq" },
+  { id: "qwen/qwen3.8-27b", label: "Qwen 3.8 27B", provider: "groq" },
+  { id: "allam-2-7b", label: "ALLaM 2 (عربي)", provider: "groq" },
 ];
 
 export const DEFAULT_MODEL_ID = "gemini-3.5-flash-lite";

@@ -3,16 +3,19 @@ import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { z } from "zod";
 
 import {
+  GEMINI_KEY_NAMES,
   geminiErrorMessage,
   readGeminiText,
   requestGeminiStream,
   resolveGeminiModel,
+  shouldTryNextKey,
   toGeminiContents,
 } from "@/lib/gemini.server";
 import { MAX_INSTRUCTIONS_LENGTH, findChatModel } from "@/lib/models";
-import { openaiErrorMessage, readOpenAIText, requestOpenAIStream } from "@/lib/openai.server";
+import { groqErrorMessage, readGroqText, requestGroqStream } from "@/lib/groq.server";
 
 const MAX_IMAGE_URL_LENGTH = 8_000_000;
+const FIRST_BYTE_TIMEOUT_MS = 15_000;
 
 const bodySchema = z.object({
   messages: z
@@ -40,7 +43,7 @@ const bodySchema = z.object({
 const plain = (message: string, status: number) =>
   new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
-// Receives the conversation from the browser and relays it to Gemini or OpenAI,
+// Receives the conversation from the browser and relays it to Gemini or Groq,
 // so the API keys never leave the server.
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -58,38 +61,52 @@ export const Route = createFileRoute("/api/chat")({
 
         // Only listed models are accepted; anything else falls back to the default Gemini model.
         const chosen = findChatModel(body.model);
-        const useOpenAI = chosen?.provider === "openai";
-        const keyName = useOpenAI ? "OPENAI_API_KEY" : "GEMINI_API_KEY";
-        const describeError = useOpenAI ? openaiErrorMessage : geminiErrorMessage;
-        const readText = useOpenAI ? readOpenAIText : readGeminiText;
+        const useGroq = chosen?.provider === "groq";
+        const provider = useGroq ? "Groq" : "Gemini";
+        const describeError = useGroq ? groqErrorMessage : geminiErrorMessage;
+        const readText = useGroq ? readGroqText : readGeminiText;
 
-        const apiKey = process.env[keyName];
-        if (!apiKey) {
-          return plain(`مفتاح ${keyName} غير مضبوط على الخادم.`, 500);
+        // Every stored key for the provider, tried in order until one answers.
+        const keyNames = useGroq ? ["GROQ_API_KEY", "groq"] : GEMINI_KEY_NAMES;
+        const apiKeys = [
+          ...new Set(keyNames.map((name) => process.env[name]).filter((key) => !!key)),
+        ] as string[];
+        if (apiKeys.length === 0) {
+          return plain(`مفتاح ${provider} غير مضبوط على الخادم.`, 500);
         }
 
-        const options = {
-          apiKey,
-          messages: body.messages,
-          instructions: body.instructions,
-        };
-        let upstream: Response;
-        try {
-          upstream = useOpenAI
-            ? await requestOpenAIStream({ ...options, model: chosen.id })
-            : await requestGeminiStream({
-                ...options,
-                model: chosen?.id ?? resolveGeminiModel(process.env["GEMINI_MODEL"]),
-              });
-        } catch (error) {
-          console.error("Model request failed", keyName, error);
-          return plain(describeError(0), 502);
+        let upstream: Response | undefined;
+        for (const apiKey of apiKeys) {
+          // A key that does not start answering in time is treated like a busy one.
+          const waiting = new AbortController();
+          const timer = setTimeout(() => waiting.abort(), FIRST_BYTE_TIMEOUT_MS);
+          const options = {
+            apiKey,
+            messages: body.messages,
+            instructions: body.instructions,
+            signal: waiting.signal,
+          };
+          try {
+            upstream = useGroq
+              ? await requestGroqStream({ ...options, model: chosen.id })
+              : await requestGeminiStream({
+                  ...options,
+                  model: chosen?.id ?? resolveGeminiModel(process.env["GEMINI_MODEL"]),
+                });
+          } catch (error) {
+            console.error("Model request failed", provider, error);
+            continue;
+          } finally {
+            clearTimeout(timer);
+          }
+          if (upstream.ok || !shouldTryNextKey(upstream.status)) break;
         }
+        if (!upstream) return plain(describeError(503), 502);
 
         const upstreamBody = upstream.body;
         if (!upstream.ok || !upstreamBody) {
           const detail = await upstream.text().catch(() => "");
-          console.error("Model error", keyName, upstream.status, detail.slice(0, 500));
+          console.error("Model error", provider, upstream.status, detail.slice(0, 500));
           return plain(describeError(upstream.status, detail), upstream.status === 429 ? 429 : 502);
         }
 
