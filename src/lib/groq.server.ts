@@ -1,6 +1,11 @@
 // Server-only: builds Groq chat requests and reads their streamed replies.
 
-import { buildSystemPrompt, readSseData, type IncomingMessage } from "@/lib/gemini.server";
+import {
+  buildSystemPrompt,
+  readSseData,
+  type IncomingMessage,
+  type StreamRequest,
+} from "@/lib/gemini.server";
 
 type GroqMessage = { role: "system" | "assistant" | "user"; content: string };
 
@@ -22,13 +27,7 @@ export function toGroqMessages(
 }
 
 /** Opens a streaming chat completion against Groq's OpenAI-compatible API. */
-export function requestGroqStream(options: {
-  apiKey: string;
-  model: string;
-  messages: IncomingMessage[];
-  instructions?: string | undefined;
-  signal?: AbortSignal;
-}): Promise<Response> {
+export function requestGroqStream(options: StreamRequest): Promise<Response> {
   return fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     ...(options.signal ? { signal: options.signal } : {}),
@@ -43,7 +42,7 @@ export function requestGroqStream(options: {
 
 type GroqChunk = { choices?: { delta?: { content?: string | null } }[] };
 
-/** Yields the text pieces of a Groq server-sent-event stream as they arrive. */
+/** Yields the text pieces of a Groq or OpenRouter (same format) stream as they arrive. */
 export async function* readGroqText(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   for await (const payload of readSseData(body)) {
     let chunk: GroqChunk;

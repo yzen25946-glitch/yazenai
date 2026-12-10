@@ -71,14 +71,24 @@ export function resolveGeminiModel(configured: string | undefined): string {
   return model && /^[\w.-]+$/.test(model) ? model : DEFAULT_GEMINI_MODEL;
 }
 
-/** Opens a streaming generation request against the Gemini API. */
-export function requestGeminiStream(options: {
+/** What every provider needs to open a streamed reply. */
+export type StreamRequest = {
   apiKey: string;
   model: string;
   messages: IncomingMessage[];
   instructions?: string | undefined;
+  /** Gemini only: let the model look things up with Google Search. */
+  search?: boolean | undefined;
   signal?: AbortSignal;
-}): Promise<Response> {
+};
+
+/** A web page the reply drew on. */
+export type StreamSource = { url: string; title?: string };
+/** One piece of a streamed reply: text, or a source to list under it. */
+export type StreamPiece = string | StreamSource;
+
+/** Opens a streaming generation request against the Gemini API. */
+export function requestGeminiStream(options: StreamRequest): Promise<Response> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${options.model}:streamGenerateContent?alt=sse`;
   return fetch(url, {
     method: "POST",
@@ -87,13 +97,38 @@ export function requestGeminiStream(options: {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: buildSystemPrompt(options.instructions) }] },
       contents: toGeminiContents(options.messages),
+      ...(options.search ? { tools: [{ google_search: {} }] } : {}),
     }),
   });
 }
 
 type GeminiChunk = {
-  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+  candidates?: {
+    content?: { parts?: { text?: string; thought?: boolean }[] };
+    groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] };
+  }[];
 };
+
+/** The text and Google Search sources carried by one streamed Gemini payload. */
+export function geminiPieces(payload: string): StreamPiece[] {
+  let chunk: GeminiChunk;
+  try {
+    chunk = JSON.parse(payload) as GeminiChunk;
+  } catch {
+    return [];
+  }
+  const candidate = chunk.candidates?.[0];
+  const pieces: StreamPiece[] = [];
+  for (const part of candidate?.content?.parts ?? []) {
+    if (part.text && !part.thought) pieces.push(part.text);
+  }
+  for (const { web } of candidate?.groundingMetadata?.groundingChunks ?? []) {
+    if (web?.uri && /^https?:\/\//.test(web.uri)) {
+      pieces.push(web.title ? { url: web.uri, title: web.title } : { url: web.uri });
+    }
+  }
+  return pieces;
+}
 
 /** Yields the `data:` payloads of a server-sent-event stream as they arrive. */
 export async function* readSseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
@@ -116,19 +151,11 @@ export async function* readSseData(body: ReadableStream<Uint8Array>): AsyncGener
   }
 }
 
-/** Yields the text pieces of a Gemini server-sent-event stream as they arrive. */
-export async function* readGeminiText(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
-  for await (const payload of readSseData(body)) {
-    let chunk: GeminiChunk;
-    try {
-      chunk = JSON.parse(payload) as GeminiChunk;
-    } catch {
-      continue;
-    }
-    for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
-      if (part.text && !part.thought) yield part.text;
-    }
-  }
+/** Yields the text and sources of a Gemini server-sent-event stream as they arrive. */
+export async function* readGeminiText(
+  body: ReadableStream<Uint8Array>,
+): AsyncGenerator<StreamPiece> {
+  for await (const payload of readSseData(body)) yield* geminiPieces(payload);
 }
 
 /** Arabic explanation of a failed Gemini call, safe to show to the visitor. */

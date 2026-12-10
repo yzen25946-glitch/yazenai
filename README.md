@@ -42,6 +42,7 @@
    GEMINI_API_KEY=مفتاحك_الحقيقي
    GEMINI_MODEL=gemini-3.5-flash-lite
    GROQ_API_KEY=مفتاح_Groq_اختياري_للنماذج_المفتوحة
+   OPENROUTER_API_KEY=مفتاح_OpenRouter_اختياري_للنماذج_المجانية
    ```
 
    ملف `.env` مستثنى في `.gitignore` فلا يُرفع إلى GitHub. لا تضع المفتاح في أي ملف آخر.

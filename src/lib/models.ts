@@ -1,6 +1,6 @@
 // Models the visitor can pick. Client-safe: no keys, only names.
 
-export type ChatProvider = "google" | "groq";
+export type ChatProvider = "google" | "groq" | "openrouter";
 
 export type ChatModel = {
   id: string;
@@ -11,6 +11,7 @@ export type ChatModel = {
 export const PROVIDER_LABELS: Record<ChatProvider, string> = {
   google: "Google Gemini",
   groq: "نماذج مفتوحة عبر Groq",
+  openrouter: "نماذج مجانية عبر OpenRouter",
 };
 
 // Only models that answered a real request with the owner's keys are listed.
@@ -25,6 +26,9 @@ export const CHAT_MODELS: readonly ChatModel[] = [
   { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B", provider: "groq" },
   { id: "qwen/qwen3.8-27b", label: "Qwen 3.8 27B", provider: "groq" },
   { id: "allam-2-7b", label: "ALLaM 2 (عربي)", provider: "groq" },
+  { id: "nvidia/nemotron-3.5-super-vl:free", label: "NVIDIA Nemotron 3.5 Super", provider: "openrouter" },
+  { id: "nvidia/nemotron-3.5-lightning:free", label: "NVIDIA Nemotron 3.5 Lightning", provider: "openrouter" },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "NVIDIA Nemotron 3 Ultra", provider: "openrouter" },
 ];
 
 export const DEFAULT_MODEL_ID = "gemini-3.5-flash-lite";

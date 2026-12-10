@@ -22,6 +22,7 @@ import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Composer } from "@/components/chat/composer";
 import { getPreferences } from "@/lib/preferences";
+import { recordQuota } from "@/lib/quota";
 import { getThread, saveThread } from "@/lib/threads";
 
 const SUGGESTIONS = [
@@ -36,8 +37,8 @@ const messageText = (message: UIMessage) =>
 
 /** The chosen model and custom instructions, read at send time so changes apply at once. */
 const requestOptions = () => {
-  const { model, instructions } = getPreferences();
-  return { body: { model, instructions } };
+  const { model, instructions, search } = getPreferences();
+  return { body: { model, instructions, search } };
 };
 
 const ARABIC = /[\u0600-\u06FF]/;
@@ -45,7 +46,19 @@ const ARABIC = /[\u0600-\u06FF]/;
 /** One conversation: its messages, the streaming reply and the composer. */
 export function ChatWindow({ threadId }: { threadId: string }) {
   const [initialMessages] = useState<UIMessage[]>(() => getThread(threadId)?.messages ?? []);
-  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        // Replies carry what is left of the model's daily allowance; keep it for the settings window.
+        fetch: async (input, init) => {
+          const response = await fetch(input, init);
+          recordQuota(response);
+          return response;
+        },
+      }),
+    [],
+  );
   const { messages, sendMessage, regenerate, stop, status, error, clearError } = useChat({
     id: threadId,
     messages: initialMessages,
@@ -119,6 +132,7 @@ export function ChatWindow({ threadId }: { threadId: string }) {
             messages.map((message) => {
               const text = messageText(message);
               const images = message.parts.filter((part) => part.type === "file");
+              const sources = message.parts.filter((part) => part.type === "source-url");
               const isLast = message.id === lastMessage?.id;
               const streamingThis = isLast && status === "streaming";
               return (
@@ -147,6 +161,26 @@ export function ChatWindow({ threadId }: { threadId: string }) {
                         </p>
                       </MessageContent>
                     ))}
+                  {sources.length > 0 && !streamingThis && (
+                    <div className="rounded-2xl border border-border bg-glass px-4 py-3 text-sm backdrop-blur-md">
+                      <p className="mb-1.5 font-medium text-foreground">المصادر</p>
+                      <ol className="list-decimal space-y-1 ps-5 text-muted-foreground">
+                        {sources.map((source) => (
+                          <li key={source.sourceId}>
+                            <a
+                              href={source.url}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              dir="auto"
+                              className="break-all text-primary underline-offset-4 hover:underline"
+                            >
+                              {source.title ?? source.url}
+                            </a>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                   {message.role === "assistant" && text && !streamingThis && (
                     <MessageActions>
                       <MessageAction label="نسخ الرد" onClick={() => void copy(text)}>

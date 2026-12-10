@@ -15,6 +15,7 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiGenerateVideoRouteImport } from './routes/api/generate-video'
+import { Route as ApiQuotaRouteImport } from './routes/api/quota'
 import { Route as ApiVideoFileRouteImport } from './routes/api/video-file'
 import { Route as CThreadIdRouteImport } from './routes/c.$threadId'
 
@@ -48,6 +49,11 @@ const ApiGenerateVideoRoute = ApiGenerateVideoRouteImport.update({
   path: '/api/generate-video',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiQuotaRoute = ApiQuotaRouteImport.update({
+  id: '/api/quota',
+  path: '/api/quota',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVideoFileRoute = ApiVideoFileRouteImport.update({
   id: '/api/video-file',
   path: '/api/video-file',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/generate-video': typeof ApiGenerateVideoRoute
+  '/api/quota': typeof ApiQuotaRoute
   '/api/video-file': typeof ApiVideoFileRoute
   '/c/$threadId': typeof CThreadIdRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/generate-video': typeof ApiGenerateVideoRoute
+  '/api/quota': typeof ApiQuotaRoute
   '/api/video-file': typeof ApiVideoFileRoute
   '/c/$threadId': typeof CThreadIdRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/generate-video': typeof ApiGenerateVideoRoute
+  '/api/quota': typeof ApiQuotaRoute
   '/api/video-file': typeof ApiVideoFileRoute
   '/c/$threadId': typeof CThreadIdRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/generate-image'
     | '/api/generate-video'
+    | '/api/quota'
     | '/api/video-file'
     | '/c/$threadId'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/generate-image'
     | '/api/generate-video'
+    | '/api/quota'
     | '/api/video-file'
     | '/c/$threadId'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/generate-image'
     | '/api/generate-video'
+    | '/api/quota'
     | '/api/video-file'
     | '/c/$threadId'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiGenerateVideoRoute: typeof ApiGenerateVideoRoute
+  ApiQuotaRoute: typeof ApiQuotaRoute
   ApiVideoFileRoute: typeof ApiVideoFileRoute
   CThreadIdRoute: typeof CThreadIdRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/quota': {
+      id: '/api/quota'
+      path: '/api/quota'
+      fullPath: '/api/quota'
+      preLoaderRoute: typeof ApiQuotaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/video-file': {
       id: '/api/video-file'
       path: '/api/video-file'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiGenerateVideoRoute: ApiGenerateVideoRoute,
+  ApiQuotaRoute: ApiQuotaRoute,
   ApiVideoFileRoute: ApiVideoFileRoute,
   CThreadIdRoute: CThreadIdRoute,
 }

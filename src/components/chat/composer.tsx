@@ -1,5 +1,5 @@
 import type { ChatStatus } from "ai";
-import { ArrowUpIcon, MicIcon, PlusIcon } from "lucide-react";
+import { ArrowUpIcon, GlobeIcon, MicIcon, PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -207,6 +207,19 @@ function ComposerInner({ status, onSend, onStop, focusKey }: ComposerProps) {
                 <ModelOptions />
               </PromptInputSelectContent>
             </PromptInputSelect>
+            <PromptInputButton
+              aria-label="البحث في Google"
+              aria-pressed={preferences.search}
+              title="البحث في Google عن معلومات حديثة (يعمل مع نماذج Gemini)"
+              onClick={() => savePreferences({ search: !preferences.search })}
+              className={cn(
+                "h-9 gap-1.5 rounded-full px-2.5 text-sm text-foreground hover:bg-accent",
+                preferences.search && "bg-primary text-primary-foreground hover:bg-primary/90",
+              )}
+            >
+              <GlobeIcon className="size-4" />
+              <span className="hidden sm:inline">بحث</span>
+            </PromptInputButton>
           </PromptInputTools>
           <PromptInputTools>
             <PromptInputButton

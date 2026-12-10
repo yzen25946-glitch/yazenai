@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { SettingsIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -13,8 +14,9 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_INSTRUCTIONS_LENGTH } from "@/lib/models";
+import { CHAT_MODELS, MAX_INSTRUCTIONS_LENGTH, type ChatModel } from "@/lib/models";
 import { getPreferences, savePreferences } from "@/lib/preferences";
+import { readQuotas, type Quota } from "@/lib/quota";
 
 /** Sidebar entry that opens the visitor's standing choices: model and custom instructions. */
 export function SettingsDialog() {
@@ -72,9 +74,11 @@ function SettingsForm({ onDone }: { onDone: () => void }) {
           </SelectContent>
         </Select>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          كل النماذج تعمل بمفاتيحك الخاصة لدى Google وGroq.
+          كل النماذج تعمل بمفاتيحك الخاصة لدى Google وGroq وOpenRouter.
         </p>
       </div>
+
+      <RemainingQuota />
 
       <div className="flex flex-col gap-2">
         <label htmlFor={instructionsId} className="text-sm font-medium text-foreground">
@@ -105,5 +109,54 @@ function SettingsForm({ onDone }: { onDone: () => void }) {
         حفظ
       </button>
     </form>
+  );
+}
+
+const formatCount = (value: number) => value.toLocaleString("ar-EG");
+
+/** What is left today for each model, as far as its provider tells us. */
+function RemainingQuota() {
+  const [fromReplies] = useState(readQuotas);
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["quota"],
+    queryFn: async (): Promise<{ openrouter: Quota | null }> => {
+      const response = await fetch("/api/quota");
+      if (!response.ok) throw new Error(`quota ${response.status}`);
+      return (await response.json()) as { openrouter: Quota | null };
+    },
+    staleTime: 30_000,
+  });
+
+  const describe = (model: ChatModel): string => {
+    if (model.provider === "google") return "لا تعلنه Google";
+    if (model.provider === "openrouter") {
+      if (isPending) return "جارٍ التحميل…";
+      const quota = data?.openrouter;
+      if (isError || !quota) return "تعذّرت معرفته الآن";
+      return `${formatCount(quota.remaining)} من ${formatCount(quota.limit)} طلبًا اليوم (مشترك)`;
+    }
+    const quota = fromReplies[model.id];
+    return quota
+      ? `${formatCount(quota.remaining)} من ${formatCount(quota.limit)} طلبًا اليوم`
+      : "يظهر بعد أول رسالة";
+  };
+
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="quota-heading">
+      <h3 id="quota-heading" className="text-sm font-medium text-foreground">
+        الرصيد المجاني المتبقي لكل نموذج
+      </h3>
+      <ul className="divide-y divide-border rounded-xl border border-border text-sm">
+        {CHAT_MODELS.map((model) => (
+          <li
+            key={model.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2"
+          >
+            <span className="min-w-0 truncate text-foreground">{model.label}</span>
+            <span className="text-xs text-muted-foreground">{describe(model)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

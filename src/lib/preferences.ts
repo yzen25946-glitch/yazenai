@@ -6,10 +6,12 @@ import { DEFAULT_MODEL_ID, MAX_INSTRUCTIONS_LENGTH, findChatModel } from "@/lib/
 export type Preferences = {
   model: string;
   instructions: string;
+  /** Ask Google Search for fresh information before answering. */
+  search: boolean;
 };
 
 const STORAGE_KEY = "yzen.preferences.v1";
-const DEFAULTS: Preferences = { model: DEFAULT_MODEL_ID, instructions: "" };
+const DEFAULTS: Preferences = { model: DEFAULT_MODEL_ID, instructions: "", search: false };
 
 let cache: Preferences | null = null;
 const listeners = new Set<() => void>();
@@ -22,6 +24,7 @@ export function normalizePreferences(value: unknown): Preferences {
     model: findChatModel(raw["model"])?.id ?? DEFAULT_MODEL_ID,
     instructions:
       typeof instructions === "string" ? instructions.slice(0, MAX_INSTRUCTIONS_LENGTH) : "",
+    search: raw["search"] === true,
   };
 }
 
