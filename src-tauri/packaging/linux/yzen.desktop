@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name={name}
+GenericName={name_no_brackets}
+Comment={comment}
+Exec={exec}
+Icon={icon}
+Categories=Utility;Network;
+Terminal={terminal}
+StartupWMClass={name_no_brackets}

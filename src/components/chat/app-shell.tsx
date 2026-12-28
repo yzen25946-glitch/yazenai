@@ -1,9 +1,10 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { MenuIcon, PanelRightOpenIcon, SquarePenIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import sakuraBackground from "@/assets/sakura-bg.jpg";
 import { Brand, ThreadSidebar } from "@/components/chat/thread-sidebar";
+import { useChatShortcuts } from "@/lib/keyboard-shortcuts";
 import { setSidebarClosed, useSidebarClosed } from "@/lib/sidebar-state";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -16,6 +17,14 @@ type AppShellProps = {
 export function AppShell({ activeThreadId, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const sidebarClosed = useSidebarClosed();
+  const navigate = useNavigate();
+
+  const startNewChat = useCallback(() => {
+    void navigate({ to: "/" });
+  }, [navigate]);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  useChatShortcuts({ onNewChat: startNewChat, onEscape: closeDrawer });
 
   return (
     <div className="relative isolate flex h-dvh overflow-hidden">

@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ModelOptions } from "@/components/chat/model-options";
+import { LinuxDownload } from "@/components/chat/linux-download";
 import {
   Dialog,
   DialogContent,
@@ -79,6 +80,8 @@ function SettingsForm({ onDone }: { onDone: () => void }) {
       </div>
 
       <RemainingQuota />
+
+      <LinuxDownload />
 
       <div className="flex flex-col gap-2">
         <label htmlFor={instructionsId} className="text-sm font-medium text-foreground">
